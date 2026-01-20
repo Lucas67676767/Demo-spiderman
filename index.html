@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<title>Spider-Man Prototype</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #111; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+const gravity = 0.6;
+const keys = {};
+
+const player = {
+  x: canvas.width / 2,
+  y: canvas.height - 100,
+  vx: 0,
+  vy: 0,
+  radius: 10,
+  onGround: false
+};
+
+let web = null;
+
+window.addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
+window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+canvas.addEventListener("mousedown", e => {
+  web = {
+    x: e.clientX,
+    y: e.clientY,
+    length: Math.hypot(player.x - e.clientX, player.y - e.clientY)
+  };
+});
+
+canvas.addEventListener("mouseup", () => web = null);
+
+function update() {
+  // Bevegelse
+  if (keys["a"]) player.vx -= 0.5;
+  if (keys["d"]) player.vx += 0.5;
+  if (keys["w"] && player.onGround) {
+    player.vy = -12;
+    player.onGround = false;
+  }
+
+  player.vy += gravity;
+
+  player.x += player.vx;
+  player.y += player.vy;
+
+  player.vx *= 0.98;
+
+  // Bakke
+  if (player.y > canvas.height - 50) {
+    player.y = canvas.height - 50;
+    player.vy = 0;
+    player.onGround = true;
+  }
+
+  // Web-swing fysikk
+  if (web) {
+    const dx = player.x - web.x;
+    const dy = player.y - web.y;
+    const dist = Math.hypot(dx, dy);
+    const diff = dist - web.length;
+
+    const force = diff * 0.02;
+    player.vx -= (dx / dist) * force;
+    player.vy -= (dy / dist) * force;
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Bakke
+  ctx.fillStyle = "#333";
+  ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+
+  // Web
+  if (web) {
+    ctx.strokeStyle = "white";
+    ctx.beginPath();
+    ctx.moveTo(player.x, player.y);
+    ctx.lineTo(web.x, web.y);
+    ctx.stroke();
+  }
+
+  // Spiller
+  ctx.fillStyle = "red";
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
